@@ -119,15 +119,83 @@ tests/test_raw_data.py::test_required_fields_not_missing PASSED
 
 ### Churn rate by contract type
 
-### My question:
+| Contract type | Customers | Churned customers | Churn rate |
+|---|---:|---:|---:|
+| Month-to-month | 1,638 | 719 | 43.89% |
+| One year | 742 | 110 | 14.82% |
+| Two year | 620 | 43 | 6.94% |
+| Total | 3,000 | 872 | 29.07% |
+
+Month-to-month customers have the highest churn rate at 43.89%, compared to 14.82% for one-year contracts and 6.94% for two-year contracts.
+
+Although month-to-month customers represent 54.6% of the customer base, they account for 82.5% of all churned customers.
+
+Recommendation: The retention team should prioritize month-to-month customers and consider offering incentives to transition to longer-term contracts.
+
+### My question: How does customer churn vary by tenure and contract type?
+
+I divided customers into four tenure groups to identify which stages of the customer lifecycle are associated with higher churn rates.
+
+| Tenure group | Contract type | Customers | Churned customers | Churn rate |
+|---|---|---:|---:|---:|
+| 0-6 months | Month-to-month | 179 | 141 | 78.77% |
+| 7-12 months | Month-to-month | 129 | 71 | 55.04% |
+| 0-6 months | One year | 76 | 32 | 42.11% |
+| 13-24 months | Month-to-month | 265 | 110 | 41.51% |
+| 25+ months | Month-to-month | 1,065 | 397 | 37.28% |
+| 7-12 months | One year | 60 | 18 | 30.00% |
+| 0-6 months | Two year | 61 | 14 | 22.95% |
+| 13-24 months | One year | 128 | 20 | 15.62% |
+| 13-24 months | Two year | 114 | 10 | 8.77% |
+| 25+ months | One year | 478 | 40 | 8.37% |
+| 7-12 months | Two year | 42 | 3 | 7.14% |
+| 25+ months | Two year | 403 | 16 | 3.97% |
+
+#### Key findings
+
+- Month-to-month customers with 0-6 months of tenure have the highest churn rate at 78.77%.
+- Month-to-month customers with 7-12 months of tenure also have a high churn rate of 55.04%.
+- Month-to-month customers with 25 or more months of tenure account for the largest number of churned customers (397).
+- Two-year contract customers with 25 or more months of tenure have the lowest observed churn rate at 3.97%.
+
+#### Business recommendation
+
+The retention team should focus on improving onboarding and customer satisfaction during the first six months, especially for month-to-month customers.
+
+The company should also consider loyalty programs and personalized offers for established month-to-month customers because this segment accounts for the largest number of lost customers.
+
+These results show associations between tenure, contract type, and churn, but they do not establish causation.
 
 ### Lazy query plan
 
+I rewrote the contract type analysis using `pl.scan_csv()` to demonstrate lazy execution in Polars.
+
+The following is the optimized query plan generated using `q.explain()`:
+
 ```text
-paste .explain() output here
+SORT BY [descending: [true]] [col("churn_rate_pct")]
+  AGGREGATE[maintain_order: false]
+    [len().alias("customers"), col("churn").sum().alias("churned_customers"), ((col("churn").mean() * 100.0)).round().alias("churn_rate_pct")] BY [col("contract_type")]
+    FROM
+     WITH_COLUMNS:
+     [col("contract_type").replace([["month-to-month"], ["Month-to-month"]])]
+      simple π 2/2 ["contract_type", "churn"]
+        UNIQUE[maintain_order: false, keep_strategy: Any] BY None
+          Csv SCAN [data/raw/churn_raw.csv]
+          PROJECT */15 COLUMNS
+          ESTIMATED ROWS: 2482
 ```
 
 What Polars optimized:
+
+Polars removed the unnecessary row-order preservation during deduplication and retained only the two columns needed for aggregation after checking all 15 columns for exact duplicates.
+
+I also compared the eager and lazy query results to verify that both approaches produced the same output.
+
+```text
+Eager and lazy results match:
+True
+```
 
 ## 3. Model comparison
 
