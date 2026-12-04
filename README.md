@@ -294,8 +294,47 @@ consistently without retraining the model.
 The Gradio application will load this saved artifact
 to generate customer churn probabilities.
 
+
 ## 4. App
 
-![A prediction](screenshots/prediction.png)
+### Customer Churn Prediction
 
-![The error message for bad input](screenshots/error.png)
+I developed a Gradio application that allows the
+customer retention team to enter customer information
+and obtain an estimated probability of churn.
+
+The application loads the saved logistic regression
+model and its preprocessing pipeline without
+requiring retraining.
+
+To launch the application, run:
+
+```bash
+python src/app.py
+```
+
+### Successful prediction
+
+The application accepts valid customer information
+and displays the estimated probability of churn.
+
+![Successful prediction](screenshots/prediction.png)
+
+### Input validation
+
+The application checks that monthly charges are
+greater than zero before generating a prediction.
+
+If the user enters negative monthly charges, the
+application displays a clear error message.
+
+![Input validation error](screenshots/validation_error.png)
+
+### Limitation
+
+Total charges are estimated by multiplying monthly
+charges by customer tenure. Actual historical charges
+may differ from this estimate.
+
+The application is a prototype designed to support
+customer retention decisions.
