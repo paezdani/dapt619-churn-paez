@@ -197,15 +197,102 @@ Eager and lazy results match:
 True
 ```
 
+
 ## 3. Model comparison
 
-| Model | CV AUC (mean ± sd) | Time |
-|---|---|---|
-| Logistic regression | | |
-| Gradient boosting | | |
-| TabICL | | |
+### Modeling approach
 
-Which model I would deploy, and why:
+After cleaning the data, I used 3,000 customer records
+and 12 predictor variables to predict customer churn.
+
+I excluded customer_id because it is an identifier and
+cancellation_reason because it introduces data leakage.
+
+Missing ages were handled using median imputation.
+Categorical variables were converted into numerical
+indicators using one-hot encoding. Numerical features
+were also standardized for logistic regression.
+
+Preprocessing was performed inside scikit-learn
+pipelines to prevent information from the validation
+folds from influencing training.
+
+All three models were evaluated using 3-fold stratified
+cross-validation with shuffle=True, random_state=314,
+and ROC AUC as the evaluation metric.
+
+### Results
+
+| Model | Mean AUC | Standard deviation | Time (seconds) |
+|---|---:|---:|---:|
+| Logistic regression | 0.8315 | 0.0019 | 0.52 |
+| Gradient boosting | 0.8088 | 0.0038 | 2.26 |
+| TabICL | 0.8386 | 0.0069 | 115.95 |
+
+Individual fold results:
+
+| Model | Fold 1 | Fold 2 | Fold 3 |
+|---|---:|---:|---:|
+| Logistic regression | 0.8338 | 0.8291 | 0.8317 |
+| Gradient boosting | 0.8133 | 0.8092 | 0.8039 |
+| TabICL | 0.8459 | 0.8293 | 0.8406 |
+
+### Model selection
+
+I selected logistic regression as the final model.
+
+Although TabICL achieved the highest mean AUC of
+0.8386, logistic regression achieved a very similar
+performance of 0.8315 with a much shorter execution
+time.
+
+Logistic regression also had the lowest standard
+deviation across the three validation folds, indicating
+more consistent performance in this experiment.
+
+From a business perspective, logistic regression is
+easier to explain to the retention team, requires fewer
+computational resources, and is easier to retrain and
+deploy.
+
+The small improvement in AUC from TabICL does not
+justify its additional complexity for this application.
+
+### Computational considerations
+
+All three models were evaluated locally on my Windows
+laptop using the churn Conda environment.
+
+TabICL downloaded a pretrained checkpoint from
+Hugging Face during its first execution. Therefore,
+its reported execution time includes the initial
+download and may be lower in subsequent runs.
+
+The reported times include preprocessing, model
+fitting, and validation across all three folds.
+
+The AUC results measure the models' ability to rank
+customers by churn risk. They do not independently
+establish that the predicted probabilities are
+well calibrated.
+
+
+### Saved model
+
+The selected logistic regression model was trained
+using all 3,000 cleaned customer records.
+
+The trained model, preprocessing pipeline, and
+12 original feature column names are saved in:
+
+`models/churn_model.joblib`
+
+The preprocessing pipeline is included in the saved
+model so that new customer data can be transformed
+consistently without retraining the model.
+
+The Gradio application will load this saved artifact
+to generate customer churn probabilities.
 
 ## 4. App
 
